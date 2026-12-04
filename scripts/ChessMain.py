@@ -50,11 +50,30 @@ def main():
     loadImages()
 
     run = True
+    sqSelected = ()
+    playerClicks = []
     while run:
 
         for event in p.event.get():
             if event.type == p.QUIT:
                 run = False
+            elif event.type == p.MOUSEBUTTONDOWN:
+                location = p.mouse.get_pos() # (mouse.x, mouse.y)
+                col = location[0] // SQ_SIZE
+                row = location[1] // SQ_SIZE
+                if sqSelected == (row, col): # if click on same sq, reset
+                    sqSelected = ()
+                    playerClicks = []
+                else:
+                    sqSelected = (row, col)
+                    playerClicks.append(sqSelected)
+
+                if len(playerClicks) == 2:
+                    move = ChessEngine.Move(playerClicks[0], playerClicks[1], gs.board)
+                    print(move.getChessNotation())
+                    gs.makeMove(move)
+                    sqSelected = () # reset click log
+                    playerClicks = []
         
         clock.tick(MAX_FPS)
         drawGameState(screen, gs)
