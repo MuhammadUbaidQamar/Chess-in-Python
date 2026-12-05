@@ -22,7 +22,6 @@ def drawGameState(screen, gs):
 
 def drawBoard(screen): # draws squares
     colors = [p.Color('chocolate1'), p.Color('brown')] # https://www.pygame.org/docs/ref/color_list.html
-
     for row in range(DIMENSION):
         for column in range(DIMENSION):
             color = colors[(row + column) % 2]
@@ -36,7 +35,6 @@ def drawPieces(screen, board):
                 continue
             screen.blit(IMAGES[piece], p.Rect(column*SQ_SIZE, row*SQ_SIZE, SQ_SIZE, SQ_SIZE))
 
-
 # main game loop
 def main():
     p.init()
@@ -47,16 +45,23 @@ def main():
     screen.fill(p.Color('white'))
 
     gs = ChessEngine.GameState()
+
+    validMoves = gs.getValidMoves()
+    moveMade = False
+    
     loadImages()
 
     run = True
-    sqSelected = ()
-    playerClicks = []
+    sqSelected = () # latest sq selected by player
+    playerClicks = [] # up to last 2 sq selected (for move)
     while run:
 
         for event in p.event.get():
+            # cross window
             if event.type == p.QUIT:
                 run = False
+            
+            # click a square
             elif event.type == p.MOUSEBUTTONDOWN:
                 location = p.mouse.get_pos() # (mouse.x, mouse.y)
                 col = location[0] // SQ_SIZE
@@ -70,10 +75,25 @@ def main():
 
                 if len(playerClicks) == 2:
                     move = ChessEngine.Move(playerClicks[0], playerClicks[1], gs.board)
-                    print(move.getChessNotation())
-                    gs.makeMove(move)
+                    print('move notation: ', move.getChessNotation())
+
+                    if move in validMoves: # checks validity
+                        gs.makeMove(move)
+                        moveMade = True
+                    
                     sqSelected = () # reset click log
                     playerClicks = []
+
+            # key presses
+            elif event.type == p.KEYDOWN:
+                if event.key == p.K_z: # z key pressed, undo
+                    gs.undoMove()
+                    moveMade = True
+
+        if moveMade:
+            # generates new moves only after a move is successful (or after undo-ing) to minimize processing
+            validMoves = gs.getValidMoves()
+            moveMade = False
         
         clock.tick(MAX_FPS)
         drawGameState(screen, gs)
