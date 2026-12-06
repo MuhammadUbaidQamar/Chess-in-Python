@@ -19,6 +19,7 @@ def loadImages():
 def drawGameState(screen, gs):
     drawBoard(screen)
     drawPieces(screen, gs.board)
+    drawCoordinates(screen)
 
 def drawBoard(screen): # draws squares
     colors = [p.Color('chocolate1'), p.Color('brown')] # https://www.pygame.org/docs/ref/color_list.html
@@ -34,6 +35,22 @@ def drawPieces(screen, board):
             if piece == '--':
                 continue
             screen.blit(IMAGES[piece], p.Rect(column*SQ_SIZE, row*SQ_SIZE, SQ_SIZE, SQ_SIZE))
+
+def drawCoordinates(screen):
+    text_fontSize = 16
+    text_font = p.font.SysFont('Arial', text_fontSize, bold=True)
+    text_col = p.Color('black')
+    for row in range(DIMENSION):
+        text = str(DIMENSION - row)
+        drawText(text, text_font, text_col, 0*SQ_SIZE+2, row*SQ_SIZE+2, screen)
+    colLetters = ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h')
+    for col in range(DIMENSION):
+        text = colLetters[col]
+        drawText(text, text_font, text_col, col*SQ_SIZE+2, 8*SQ_SIZE-text_fontSize-5, screen)
+
+def drawText(text, font, text_col, x, y, screen):
+    TextImg = font.render(text, True, text_col)
+    screen.blit(TextImg, (x, y))
 
 # main game loop
 def main():
@@ -75,10 +92,9 @@ def main():
 
                 if len(playerClicks) == 2:
                     move = ChessEngine.Move(playerClicks[0], playerClicks[1], gs.board)
-                    print('move notation: ', move.getChessNotation())
-
                     if move in validMoves: # checks validity
                         gs.makeMove(move)
+                        print('move notation: ', move.getChessNotation())
                         moveMade = True
                     
                     sqSelected = () # reset click log

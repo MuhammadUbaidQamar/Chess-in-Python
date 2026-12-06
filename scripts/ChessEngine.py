@@ -15,6 +15,8 @@ class GameState:
             ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
             ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
         ]
+        self.moveFunctions = {'P': self.getPawnMoves, 'R': self.getRookMoves, 'N': self.getKnightMoves,
+                              'B':self.getBishopMoves, 'Q':self.getQueenMoves, 'K':self.getKingMoves}
         self.whiteToMove = True
         self.moveLog = []
 
@@ -36,43 +38,39 @@ class GameState:
 
     def getAllPossibleMoves(self):
         moves = []
-
-        #TEST MOVES - actual moves will be added by other functions
-        moves.append(Move((6, 4), (4, 4), self.board))
-        moves.append(Move((1, 4), (3, 4), self.board))
-        moves.append(Move((7, 6), (5, 5), self.board))
-        moves.append(Move((0, 1), (2, 2), self.board))
-        moves.append(Move((7, 5), (4, 2), self.board))
-        moves.append(Move((0, 6), (2, 5), self.board))
-        moves.append(Move((6, 3), (4, 3), self.board))
-        moves.append(Move((1, 5), (2, 5), self.board))
-        moves.append(Move((7, 4), (7, 6), self.board))
-        moves.append(Move((0, 4), (0, 6), self.board))
-
         for row in range(len(self.board)):
             for col in range(len(self.board[row])):
                 turn = self.board[row][col][0] # 'w' or 'b' or '-'
-                if (turn == 'w' and self.whiteToMove) and (turn == 'b' and not(self.whiteToMove)):
-                    piece = self.board[row][col][1]
+                if (turn == 'w' and self.whiteToMove) or (turn == 'b' and not self.whiteToMove):
+                    piece = self.board[row][col][1] # gets piece type
+                    self.moveFunctions[piece](row, col, moves) # runs the function based on piece type
 
-                    # check for each piece type
-                    if piece == 'p':
-                        self.getPawnMoves(row, col, moves)
-                    elif piece == 'R':
-                        self.getRookMoves(row, col, moves)
-                    elif piece == 'N':
-                        self.getKnightMoves(row, col, moves)
-                    elif piece == 'B':
-                        self.getBishopMoves(row, col, moves)
-                    elif piece == 'Q':
-                        self.getQueenMoves(row, col, moves)
-                    elif piece == 'K':
-                        self.getKingMoves(row, col, moves)
-
+        print(moves)
         return moves
 
     def getPawnMoves(self, row, col, moves):
-        pass
+        if self.whiteToMove: # white pawn
+            if self.board[row-1][col] == '--': # 1 sq advancing
+                moves.append(Move((row, col), (row-1, col), self.board))
+                if row == 6 and self.board[row-2][col] == '--': # 2 sq starting move
+                    moves.append(Move((row, col), (row-2, col), self.board))
+            if col > 0: # not at the left most column
+                if self.board[row-1][col-1][0] == 'b': # capture to left diagonal
+                    moves.append(Move((row, col), (row-1, col-1), self.board))
+            if col < 7: # not at the right most column
+                if self.board[row-1][col+1][0] == 'b': # capture to right diagonal
+                    moves.append(Move((row, col), (row-1, col+1), self.board))
+        else: # black pawn
+            if self.board[row+1][col] == '--': # 1 sq advancing
+                moves.append(Move((row, col), (row+1, col), self.board))
+                if row == 1 and self.board[row+2][col] == '--': # 2 sq starting move
+                    moves.append(Move((row, col), (row+2, col), self.board))
+            if col > 0: # not at the left most column
+                if self.board[row+1][col-1][0] == 'w': # capture to left diagonal
+                    moves.append(Move((row, col), (row+1, col-1), self.board))
+            if col < 7: # not at the right most column
+                if self.board[row+1][col+1][0] == 'w': # capture to left diagonal
+                    moves.append(Move((row, col), (row+1, col+1), self.board))
 
     def getRookMoves(self, row, col, moves):
         pass
@@ -104,7 +102,6 @@ class Move():
         self.pieceCaptured = board[self.endRow][self.endCol]
 
         self.moveID = self.startRow*1000 + self.startCol*100 + self.endRow*10 + self.endCol
-        print('moveID: ', self.moveID)
 
     def __eq__(self, other):
         # this will override == method in "if move in validMoves:"
@@ -115,7 +112,15 @@ class Move():
         return False
 
     def getChessNotation(self):
-        return self.getRankFile(self.startRow, self.startCol) + self.getRankFile(self.endRow, self.endCol)
+        moveNotation = ''
+        if self.pieceMoved[1] != 'P':
+            moveNotation += self.pieceMoved[1]
+        if self.pieceCaptured != '--':
+            if self.pieceMoved[1] == 'P':
+                moveNotation += self.colsToFiles[self.startCol]
+            moveNotation += 'x'
+        moveNotation += self.getRankFile(self.endRow, self.endCol)
+        return moveNotation
 
     def getRankFile(self, row, col):
         return self.colsToFiles[col] + self.rowsToRanks[row]
