@@ -16,9 +16,10 @@ def loadImages():
         IMAGES[piece] = p.transform.scale(p.image.load('assets\\' + piece + '.png'), (SQ_SIZE, SQ_SIZE))
 
 # drawing graphics
-def drawGameState(screen, gs):
+def drawGameState(screen, gs, validMoves, playerClicks):
     drawBoard(screen)
     drawPieces(screen, gs.board)
+    drawPossibleMoves(screen, validMoves, playerClicks)
     drawCoordinates(screen)
 
 def drawBoard(screen): # draws squares
@@ -35,6 +36,14 @@ def drawPieces(screen, board):
             if piece == '--':
                 continue
             screen.blit(IMAGES[piece], p.Rect(column*SQ_SIZE, row*SQ_SIZE, SQ_SIZE, SQ_SIZE))
+
+def drawPossibleMoves(screen, validMoves, playerClicks):
+    if len(playerClicks) == 0:
+        return
+    img = p.transform.scale(p.image.load('assets\\possible_move_circle_indicator.png'), (SQ_SIZE//2, SQ_SIZE//2))
+    for move in validMoves:
+        if move.startRow == playerClicks[0][0] and move.startCol == playerClicks[0][1]:
+            screen.blit(img, p.Rect(move.endCol*SQ_SIZE + SQ_SIZE//4, move.endRow*SQ_SIZE + SQ_SIZE//4, SQ_SIZE, SQ_SIZE))
 
 def drawCoordinates(screen):
     text_fontSize = 16
@@ -97,8 +106,12 @@ def main():
                         print('move notation: ', move.getChessNotation())
                         moveMade = True
                     
-                    sqSelected = () # reset click log
-                    playerClicks = []
+                        sqSelected = () # reset click log
+                        playerClicks = []
+                    else:
+                        # if 2 clicks made but it was invalid move, set the latest square as first click
+                        # prevents having to click again to select new piece
+                        playerClicks = [sqSelected]
 
             # key presses
             elif event.type == p.KEYDOWN:
@@ -112,7 +125,7 @@ def main():
             moveMade = False
         
         clock.tick(MAX_FPS)
-        drawGameState(screen, gs)
+        drawGameState(screen, gs, validMoves, playerClicks)
         p.display.flip()
 
     p.quit()

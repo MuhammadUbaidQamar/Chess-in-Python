@@ -45,7 +45,6 @@ class GameState:
                     piece = self.board[row][col][1] # gets piece type
                     self.moveFunctions[piece](row, col, moves) # runs the function based on piece type
 
-        print(moves)
         return moves
 
     def getPawnMoves(self, row, col, moves):
@@ -73,19 +72,130 @@ class GameState:
                     moves.append(Move((row, col), (row+1, col+1), self.board))
 
     def getRookMoves(self, row, col, moves):
-        pass
+        ''' My solution, can b improved
+        if self.whiteToMove:
+            eat_piece = 'b'
+        else:
+            eat_piece = 'w'
+        if row > 0: # not on top most row, check for moves upwards
+            square_jumped = 1
+            while (row - square_jumped) >= 0:
+                if self.board[row-square_jumped][col] == '--':
+                    moves.append(Move((row, col), (row-square_jumped, col), self.board))
+                elif self.board[row-square_jumped][col][0] == eat_piece:
+                    moves.append(Move((row, col), (row-square_jumped, col), self.board))
+                    break # takes piece but cannot jump over piece
+                else:
+                    break # cannot take same colour piece
+                square_jumped += 1
+        if row < 7: # not on bottom most row, check for moves downwards
+            square_jumped = 1
+            while (row + square_jumped) <= 7:
+                if self.board[row+square_jumped][col] == '--':
+                    moves.append(Move((row, col), (row+square_jumped, col), self.board))
+                elif self.board[row+square_jumped][col][0] == eat_piece:
+                    moves.append(Move((row, col), (row+square_jumped, col), self.board))
+                    break
+                else:
+                    break
+                square_jumped += 1
+        if col < 7: # not on right most col, check for moves to right
+            square_jumped = 1
+            while (col + square_jumped) <= 7:
+                if self.board[row][col+square_jumped] == '--':
+                    moves.append(Move((row, col), (row, col+square_jumped), self.board))
+                elif self.board[row][col+square_jumped][0] == eat_piece:
+                    moves.append(Move((row, col), (row, col+square_jumped), self.board))
+                    break
+                else:
+                    break
+                square_jumped += 1
+        if col > 0: # not on left most col, check for moves to left
+            square_jumped = 1
+            while (col - square_jumped) >= 0:
+                if self.board[row][col-square_jumped] == '--':
+                    moves.append(Move((row, col), (row, col-square_jumped), self.board))
+                elif self.board[row][col-square_jumped][0] == eat_piece:
+                    moves.append(Move((row, col), (row, col-square_jumped), self.board))
+                    break
+                else:
+                    break
+                square_jumped += 1
+        '''
+        # better solution by yt guy
+        enemyPieceColour = 'b' if self.whiteToMove else 'w'
+        directions = ((-1,0), (0,-1), (1,0), (0,1)) # up, left, down, right
+        for direction in directions:
+            for i in range(1, 8): # max 7 possible squares in any direction
+                targetRow = row + direction[0]*i
+                targetCol = col + direction[1]*i
+
+                if 0 <= targetRow < 8 and 0 <= targetCol < 8: # on board
+                    targetPieceColour = self.board[targetRow][targetCol][0]
+                    if targetPieceColour == '-': # empty sq
+                        moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                    elif targetPieceColour == enemyPieceColour:
+                        moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                        break # cant jump over piece
+                    else: # same colour piece
+                        break # cant take, cant jump over
+                else: # off board
+                    break
 
     def getKnightMoves(self, row, col, moves):
-        pass
+        enemyPieceColour = 'b' if self.whiteToMove else 'w'
+        # knights move in L shape
+        directions = ((2,1), (2,-1), (1,2), (-1,2), (-2,1), (-2,-1), (1,-2), (-1,-2))
+        for direction in directions:
+            targetRow = row + direction[0]
+            targetCol = col + direction[1]
+
+            if 0 <= targetRow < 8 and 0 <= targetCol < 8: # on board
+                targetPieceColour = self.board[targetRow][targetCol][0]
+                if targetPieceColour == '-': # empty sq
+                    moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                elif targetPieceColour == enemyPieceColour:
+                    moves.append(Move((row, col), (targetRow, targetCol), self.board))
 
     def getBishopMoves(self, row, col, moves):
-        pass
+        enemyPieceColour = 'b' if self.whiteToMove else 'w'
+        directions = ((1,1), (1,-1), (-1,1), (-1,-1)) # right+up, right+down, left+up, left+down
+        for direction in directions:
+            for i in range(1, 8): # max 7 possible squares in any direction
+                targetRow = row + direction[0]*i
+                targetCol = col + direction[1]*i
+
+                if 0 <= targetRow < 8 and 0 <= targetCol < 8: # on board
+                    targetPieceColour = self.board[targetRow][targetCol][0]
+                    if targetPieceColour == '-': # empty sq
+                        moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                    elif targetPieceColour == enemyPieceColour:
+                        moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                        break # cant jump over piece
+                    else: # same colour piece
+                        break # cant take, cant jump over
+                else: # off board
+                    break
 
     def getQueenMoves(self, row, col, moves):
-        pass
+        # queen is a mixture of rook and bishop so add both their moves for the queen square
+        self.getRookMoves(row, col, moves)
+        self.getBishopMoves(row, col, moves)
 
     def getKingMoves(self, row, col, moves):
-        pass
+        enemyPieceColour = 'b' if self.whiteToMove else 'w'
+        # king can move to 1 sq in any direction
+        kingMoves = ((-1,1), (0,1), (1,1), (1,0), (1,-1), (0,-1), (-1,-1), (-1,0))
+        for i in range(8):
+            targetRow = row + kingMoves[i][0]
+            targetCol = col + kingMoves[i][1]
+
+            if 0 <= targetRow < 8 and 0 <= targetCol < 8: # on board
+                targetPieceColour = self.board[targetRow][targetCol][0]
+                if targetPieceColour == '-': # empty sq
+                    moves.append(Move((row, col), (targetRow, targetCol), self.board))
+                elif targetPieceColour == enemyPieceColour:
+                    moves.append(Move((row, col), (targetRow, targetCol), self.board))
 
 class Move():
     ranksToRows = {'1': 7, '2': 6, '3': 5, '4': 4, '5': 3, '6': 2, '7': 1, '8': 0}
@@ -106,7 +216,7 @@ class Move():
     def __eq__(self, other):
         # this will override == method in "if move in validMoves:"
         # this will only compare moveID instead of whole Move object
-        # 
+        # so if starting and ending square is same, move is allowed
         if isinstance(other, Move):
             return self.moveID == other.moveID
         return False
