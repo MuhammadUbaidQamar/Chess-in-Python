@@ -103,7 +103,7 @@ def main():
                     move = ChessEngine.Move(playerClicks[0], playerClicks[1], gs.board)
                     if move in validMoves: # checks validity
                         gs.makeMove(move)
-                        print('move notation: ', move.getChessNotation())
+                        print('move: ', move.getChessNotation())
                         moveMade = True
                     
                         sqSelected = () # reset click log

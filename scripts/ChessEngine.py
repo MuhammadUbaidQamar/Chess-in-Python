@@ -20,10 +20,22 @@ class GameState:
         self.whiteToMove = True
         self.moveLog = []
 
+        self.whiteKingLocation = (7, 4)
+        self.blackKingLocation = (0, 4)
+
+        self.checkmate = False
+        self.stalemate = False
+
     def makeMove(self, move):
         self.board[move.startRow][move.startCol] = "--"
         self.board[move.endRow][move.endCol] = move.pieceMoved
         self.moveLog.append(move)
+
+        if move.pieceMoved == 'wK': # update king positions to consider checks
+            self.whiteKingLocation = (move.endRow, move.endCol)
+        elif move.pieceMoved == 'bK':
+            self.blackKingLocation = (move.endRow, move.endCol)
+
         self.whiteToMove = not self.whiteToMove
 
     def undoMove(self):
@@ -31,12 +43,58 @@ class GameState:
             move = self.moveLog.pop() # removes the last element and stores into move
             self.board[move.startRow][move.startCol] = move.pieceMoved
             self.board[move.endRow][move.endCol] = move.pieceCaptured
+
+            if move.pieceMoved == 'wK': # reset king positions
+                self.whiteKingLocation = (move.startRow, move.startCol)
+            elif move.pieceMoved == 'bK':
+                self.blackKingLocation = (move.startRow, move.startCol)
+
             self.whiteToMove = not self.whiteToMove
 
-    def getValidMoves(self):
-        return self.getAllPossibleMoves()
+    def getValidMoves(self): # gets all possible moves, then filters out invalid moves
+        # Algorithm 1 (inefficient)
+        # get all possible current moves
+        moves = self.getAllPossibleMoves()
+        # go through all moves and make the moves 
+        for i in range(len(moves)-1, -1, -1): # go backwards becoz removing elements shifts indexes
+            self.makeMove(moves[i]) # make each move, switches turn too
+            self.whiteToMove = not self.whiteToMove # turn switch to consider checks only for own piece
 
-    def getAllPossibleMoves(self):
+            if self.inCheck(): # this gets opponents moves and then checks if king in check
+                # moves.remove(moves[i]) # remove this move from possible moves becoz invalid
+                del moves[i]
+
+            self.whiteToMove = not self.whiteToMove # turn switch back
+            self.undoMove() # undo move to reset board state, switch turns too resetting back to normal
+
+        if len(moves) == 0: # no valid moves if checkmate/stalemate
+            if self.inCheck():
+                self.checkmate = True
+            else:
+                self.stalemate = True
+        else:
+            self.checkmate = False
+            self.stalemate = False
+        print('checkmate:', self.checkmate, ' stalemate:', self.stalemate)
+        return moves
+
+    def inCheck(self): # checks if current player is in check
+        if self.whiteToMove:
+            return self.squareUnderAttack(self.whiteKingLocation[0], self.whiteKingLocation[1])
+        else:
+            return self.squareUnderAttack(self.blackKingLocation[0], self.blackKingLocation[1])
+
+    def squareUnderAttack(self, row, col): # determines if enemy can attack square(row, col)
+        self.whiteToMove = not self.whiteToMove # switch turn
+        oppMoves = self.getAllPossibleMoves() # get all moves of opponent
+        self.whiteToMove = not self.whiteToMove # switch turn again back to original
+
+        for move in oppMoves:
+            if move.endRow == row and move.endCol == col: # if that sq is in possible opp moves
+                return True
+        return False # if sq not in possible opp moves
+
+    def getAllPossibleMoves(self): # gets all possible moves by all pieces, regardless of checks
         moves = []
         for row in range(len(self.board)):
             for col in range(len(self.board[row])):
@@ -234,3 +292,6 @@ class Move():
 
     def getRankFile(self, row, col):
         return self.colsToFiles[col] + self.rowsToRanks[row]
+
+if __name__ == '__main__':
+    print('Wrong file doofus!')
